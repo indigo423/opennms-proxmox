@@ -18,6 +18,16 @@ Proxmox VE API ──(read-only token)──▶ proxmox2opennms.py ──(REST)�
 - **Multi-cluster**: one requisition per cluster, each with its own location.
 - **Safeguards**: never pushes an empty requisition, blocks the push when the node count drops sharply (`max_removal_pct`), and keeps a VM whose IP is temporarily unavailable instead of deleting it.
 
+## Cluster discovery (v1.1)
+
+- **Inventory report** — `proxmox2opennms.py -c <ini> --inventory [--format table|csv|json]` lists every VM/CT of the cluster with its node, state, tags, guest-agent status, OS, IP and the import decision with its reason, plus ready-to-run fixes (tag commands, agent settings). Nothing is pushed or written.
+- **Node discovery and failover** — cluster nodes are learnt from `/cluster/status` and remembered; if the configured `host` is down, the next sync automatically uses another node (network errors only; an HTTP answer such as 401/403 never triggers a failover). `host` also accepts a comma-separated list.
+- **OS and service discovery** — the OS (guest agent `get-osinfo`, or the Proxmox `ostype`) fills the `operatingSystem` asset and a `Linux`/`Windows` category; Proxmox tags `svc-http`, `svc-postgres`… declare monitored services. Open ports are still found by OpenNMS detectors (the guest agent would need command execution rights).
+
+Details (French): [docs/decouverte.md](docs/decouverte.md).
+
+The configuration template is now in English (`etc/proxmox2opennms.ini.example`; French copy: `.example.fr`). To translate the comments of an existing `/opt/opennms/etc/proxmox2opennms.ini` without touching its values: `scripts/translate-ini-en.py /opt/opennms/etc/proxmox2opennms.ini` (preview, secrets masked), then `--write` (a backup is kept).
+
 ## Quick start
 
 ### 1. On Proxmox (any node of the cluster)

@@ -75,7 +75,7 @@ else
 fi
 
 if [ "$INIT" -eq 1 ]; then
-  if grep -qE 'CHANGER_MOI|00000000-0000-0000-0000-000000000000' "$INI"; then
+  if grep -qE 'CHANGER_MOI|CHANGE_ME|00000000-0000-0000-0000-000000000000' "$INI"; then
     warn "$INI contient encore des valeurs d'exemple : --init ignore. Completer puis relancer."
     exit 1
   fi

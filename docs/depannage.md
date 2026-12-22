@@ -25,6 +25,19 @@ puis lisez la ligne `VM/CT vues=… retenues=… ignorees(tag)=… ignorees(etat
 | HTTP 401 ou 403 côté OpenNMS | Compte ou rôles incorrects | Rôles `ROLE_REST` + `ROLE_PROVISION` ; test : `curl -u provision-proxmox http://127.0.0.1:8980/opennms/rest/requisitions/count` |
 | Détecteurs WS-Man ou par défaut sur les nœuds | Foreign source absente | `proxmox2opennms.py -c <ini> --init-foreign-source`, puis relancer la synchronisation |
 
+## Découverte (v1.1)
+
+| Symptôme | Cause | Correction |
+|---|---|---|
+| Voir pourquoi une VM n'est pas importée | — | `proxmox2opennms.py -c <ini> --inventory` : colonne DECISION |
+| `AGENT = desactive` | Option « QEMU Guest Agent » décochée | `qm set <vmid> --agent enabled=1`, puis Shutdown/Start |
+| `AGENT = ne repond pas` | Agent absent ou arrêté dans la VM | `apt/dnf install qemu-guest-agent`, `systemctl enable --now qemu-guest-agent` |
+| `AGENT = droits insuffisants` | Privilège `VM.Monitor` (PVE 8) / `VM.GuestAgent.Audit` (PVE 9) absent | `scripts/pve-create-token.sh` |
+| `bascule sur <ip>` dans les journaux | Le nœud configuré dans `host` ne répond plus | Normal si le nœud est en maintenance ; sinon vérifier le nœud |
+| `aucun noeud Proxmox joignable` | Tous les nœuds connus sont injoignables (ou réseau corosync non routé) | Vérifier le réseau ; lister les IP d'administration dans `host` |
+| OS vide pour une VM | Agent inactif et aucun `ostype` déclaré | Activer l'agent, ou renseigner le type d'OS dans Proxmox |
+| Service `svc-…` déclaré mais jamais surveillé | Service absent de `poller-configuration.xml` | L'ajouter dans un paquet de polling |
+
 ## Vérifier côté OpenNMS
 
 ```bash

@@ -1,47 +1,54 @@
 ; =====================================================================
-; /opt/opennms/etc/proxmox2opennms.ini   (proprietaire opennms, chmod 600)
-; Configuration de proxmox2opennms - import Proxmox VE -> OpenNMS
+; /opt/opennms/etc/proxmox2opennms.ini   (owner opennms, chmod 600)
+; proxmox2opennms configuration - Proxmox VE -> OpenNMS import
 ; =====================================================================
 
 [opennms]
-; rest : pousse la requisition via l'API REST et lance l'import (recommande)
-; file : ecrit seulement le XML dans output_dir (pour un import gere autrement)
+; rest: push the requisition through the REST API and trigger the import (recommended)
+; file: only write the XML into output_dir (for an import handled otherwise)
 mode            = rest
 url             = http://127.0.0.1:8980/opennms
 username        = provision-proxmox       ; roles ROLE_REST + ROLE_PROVISION
-password        = CHANGER_MOI
+password        = CHANGE_ME
 verify_tls      = true
 ; ca_file       = /etc/pki/tls/certs/ma-ca.pem
 rescan_existing = dbonly                  ; true | false | dbonly
-; foreign_source_template = /opt/opennms/etc/proxmox2opennms-foreign-source.xml   ; {name} remplace
-; output_dir    = /opt/opennms/etc/imports-proxmox  ; utilise en mode file
+; foreign_source_template = /opt/opennms/etc/proxmox2opennms-foreign-source.xml   ; {name} is replaced
+; output_dir    = /opt/opennms/etc/imports-proxmox  ; used in file mode
 
 ; ---------------------------------------------------------------------
-; Une section [cluster:<nom>] par cluster Proxmox = une requisition OpenNMS
+; One [cluster:<name>] section per Proxmox cluster = one OpenNMS requisition
 ; ---------------------------------------------------------------------
 [cluster:DLA]
 requisition        = Proxmox-DLA
-host               = pve01.exemple.local  ; n'importe quel noeud du cluster
+host               = pve01.exemple.local  ; one or more nodes, comma-separated
+discover_nodes     = true                 ; remember the cluster nodes and fail over when host does not answer
+timeout            = 15                   ; seconds per request before trying the next node
 port               = 8006
 token_id           = opennms@pve!import
 token_secret       = 00000000-0000-0000-0000-000000000000
-verify_tls         = false                ; true + ca_file si le certificat PVE est signe
+verify_tls         = false                ; true + ca_file if the PVE certificate is CA-signed
 ; ca_file          = /opt/opennms/etc/proxmox-ca/dla.pem
 
-location           =                      ; location Minion (ex. SITE-DLA) ; vide = Default
-require_tag        = opennms              ; seules les VM taguees sont importees ; vide = toutes
+location           =                      ; Minion location (e.g. SITE-DLA); empty = Default
+require_tag        = opennms              ; only tagged VMs are imported; empty = all
 only_running       = true
 include_lxc        = true
-include_hosts      = true                 ; importe aussi les hyperviseurs
-networks           = 192.168.0.0/16       ; reseaux autorises pour l'IP primaire ; vide = tous
+include_hosts      = true                 ; also import the hypervisors
+networks           = 192.168.0.0/16       ; networks allowed for the primary IP; empty = all
 exclude_ifaces     = lo,docker*,veth*,br-*,cni*,flannel*,cali*,virbr*,tun*,tap*
-all_ips            = false                ; true = toutes les IP retenues (1re = primaire)
+all_ips            = false                ; true = keep every IP (first one = primary)
 categories         = Proxmox
-tags_as_categories = true                 ; tags Proxmox -> categories OpenNMS
+tags_as_categories = true                 ; Proxmox tags -> OpenNMS categories
 keep_without_ip    = false
 
-; --- garde-fous ---
-allow_empty        = false                ; ne jamais pousser une requisition vide
-max_removal_pct    = 50                   ; bloque si le nb de noeuds baisse de plus de 50 % (0 = desactive)
+; --- discovery (v1.1) ---
+discover_os        = true                 ; OS and host name from the guest agent (fallback: OS type declared in Proxmox)
+os_categories      = true                 ; add the Linux / Windows category
+service_tag_prefix = svc-                 ; Proxmox tag svc-http -> HTTP service declared on the VM; empty = disabled
+
+; --- safeguards ---
+allow_empty        = false                ; never push an empty requisition
+max_removal_pct    = 50                   ; block if the node count drops by more than 50 % (0 = disabled)
 ; state_file       = /opt/opennms/etc/.proxmox2opennms-Proxmox-DLA.state.json
-; label_suffix     = .dla                 ; suffixe des node-label si homonymes entre clusters
+; label_suffix     = .dla                 ; node-label suffix when names collide between clusters

@@ -18,6 +18,16 @@ Proxmox VE API ──(token lecture seule)──▶ proxmox2opennms.py ──(RE
 - **Multi-clusters** : chaque cluster correspond à une requisition, avec sa propre location.
 - **Garde-fous** : une requisition vide n'est jamais envoyée, une chute brutale du nombre de nœuds bloque l'envoi (`max_removal_pct`), et une VM qui perd son IP un moment n'est pas supprimée.
 
+## Découverte du cluster (v1.1)
+
+- **Rapport d'inventaire** : `proxmox2opennms.py -c <ini> --inventory [--format table|csv|json]` liste toutes les VM/CT du cluster avec leur nœud, leur état, leurs tags, l'état du guest agent, l'OS, l'IP et la décision d'import avec sa raison, ainsi que les commandes à lancer pour corriger. Rien n'est envoyé ni écrit.
+- **Découverte des nœuds et bascule** : les nœuds du cluster sont lus dans `/cluster/status` et mémorisés ; si le `host` configuré ne répond plus, la synchronisation suivante passe par un autre nœud (uniquement sur erreur réseau, jamais sur une réponse 401/403). `host` accepte aussi une liste séparée par des virgules.
+- **Découverte de l'OS et des services** : l'OS (guest agent ou `ostype` Proxmox) remplit l'asset `operatingSystem` et une catégorie `Linux`/`Windows` ; les tags Proxmox `svc-http`, `svc-postgres`… déclarent des services. Les ports ouverts restent détectés par les détecteurs OpenNMS.
+
+Détails : [docs/decouverte.md](docs/decouverte.md).
+
+Le modèle de configuration est désormais en anglais (`etc/proxmox2opennms.ini.example` ; copie française : `.example.fr`). Pour traduire les commentaires d'un `/opt/opennms/etc/proxmox2opennms.ini` existant sans toucher aux valeurs : `scripts/translate-ini-en.py /opt/opennms/etc/proxmox2opennms.ini` (aperçu, secrets masqués), puis `--write` (une sauvegarde est conservée).
+
 ## Installation rapide
 
 ### 1. Côté Proxmox (sur un nœud du cluster)
